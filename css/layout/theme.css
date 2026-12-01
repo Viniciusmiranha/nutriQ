@@ -236,6 +236,49 @@ body.dark-mode.dashboard-page .nq-ficha-vazio {
     color: var(--dashboard-muted);
 }
 
+body.dark-mode.dashboard-page .nq-btn-ghost {
+    background: #203a33;
+    border-color: #4f6f65;
+    color: #dcebe6;
+}
+
+body.dark-mode.dashboard-page .nq-btn-ghost:hover {
+    background: #29483f;
+    border-color: #78a295;
+    color: #fff;
+}
+
+body.dark-mode.dashboard-page .nq-ficha-resumo div {
+    background: #1d342f;
+    border-color: #35574d;
+}
+
+body.dark-mode.dashboard-page .nq-ficha-resumo small,
+body.dark-mode.dashboard-page .nq-ficha-grid dt,
+body.dark-mode.dashboard-page .nq-ficha-grid dd,
+body.dark-mode.dashboard-page .nq-ficha-head small {
+    color: var(--dashboard-muted);
+}
+
+body.dark-mode.dashboard-page .nq-ficha-resumo strong {
+    color: var(--dashboard-text);
+}
+
+body.dark-mode.dashboard-page .dashboard-search-results,
+body.dark-mode.dashboard-page .pc-menu {
+    background: var(--dashboard-surface);
+    border-color: var(--dashboard-border);
+}
+
+body.dark-mode.dashboard-page .dashboard-search-result {
+    color: var(--dashboard-text);
+}
+
+body.dark-mode.dashboard-page .dashboard-search-result small,
+body.dark-mode.dashboard-page .dashboard-search-empty {
+    color: var(--dashboard-muted);
+}
+
 body.dark-mode.dashboard-page .calculadora-main-icon,
 body.dark-mode.dashboard-page .calculadora-result-area,
 body.dark-mode.dashboard-page .nq-avaliacao-form,

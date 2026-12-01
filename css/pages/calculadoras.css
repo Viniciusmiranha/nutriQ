@@ -375,7 +375,7 @@
 
 .resultado-subtitulo {
     margin: 0 0 20px;
-    color: #5d7f73;
+    color: #4d6f64;
     font-size: 13px;
     line-height: 1.5;
 }
@@ -397,7 +397,7 @@
 .resultado-card span {
     display: block;
     margin-bottom: 8px;
-    color: #657d74;
+    color: #50675f;
     font-size: 12px;
     line-height: 1.4;
 }
@@ -412,7 +412,7 @@
 .resultado-card small {
     display: block;
     margin-top: 5px;
-    color: #71877e;
+    color: #526e64;
     font-size: 11px;
 }
 

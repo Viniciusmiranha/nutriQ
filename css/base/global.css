@@ -219,12 +219,15 @@ body.nq-modal-open {
 }
 
 .nq-btn-ghost {
-    background: #f1f6f4;
-    color: var(--pac-title);
+    background: #edf5f1;
+    border: 1px solid #b9cec6;
+    color: #173f36;
 }
 
 .nq-btn-ghost:hover {
-    background: var(--pac-green-soft);
+    background: #dceee6;
+    border-color: #86aa9d;
+    color: #105443;
 }
 
 .nq-btn-danger {
@@ -400,18 +403,19 @@ body.nq-modal-open {
 
 .nq-ficha-resumo div {
     padding: 12px 14px;
-    background: #f7fbf9;
-    border: 1px solid var(--pac-border);
+    background: #edf6f2;
+    border: 1px solid #bdd3ca;
     border-radius: 10px;
 }
 
 .nq-ficha-resumo small {
     display: block;
-    color: var(--pac-muted);
+    color: #435f57;
     font-size: 11.5px;
 }
 
 .nq-ficha-resumo strong {
+    color: #123f38;
     font-size: 16px;
 }
 

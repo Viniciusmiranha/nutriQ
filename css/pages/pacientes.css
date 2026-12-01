@@ -149,7 +149,7 @@
 }
 
 .pac-stat-label {
-    color: var(--pac-muted);
+    color: #526f69;
     font-size: 13px;
 }
 
@@ -161,7 +161,7 @@
 }
 
 .pac-stat-info small {
-    color: var(--pac-green);
+    color: #176b58;
     font-size: 12.5px;
 }
 
@@ -270,7 +270,7 @@
     height: 38px;
     background: var(--pac-green-soft);
     border-radius: 50%;
-    color: var(--pac-green);
+    color: #105443;
     font-size: 13px;
     font-weight: 750;
 }
@@ -296,7 +296,7 @@
 
 .pac-badge-off {
     background: #eef1f0;
-    color: #6b7774;
+    color: #4d5d59;
 }
 
 .pac-row-link {
@@ -606,7 +606,7 @@ body.dark-mode.dashboard-page .pc-search input::placeholder {
 
 .pc-meta {
     margin: 4px 0 12px;
-    color: var(--pac-muted);
+    color: #526f69;
     font-size: 14px;
 }
 
@@ -645,7 +645,7 @@ body.dark-mode.dashboard-page .pc-search input::placeholder {
     min-width: 224px;
     padding: 6px;
     background: #fff;
-    border: 1px solid var(--pac-border);
+    border: 1px solid #bccfc8;
     border-radius: 12px;
     box-shadow: 0 16px 40px rgba(12, 40, 34, 0.18);
 }
@@ -662,7 +662,7 @@ body.dark-mode.dashboard-page .pc-search input::placeholder {
     background: none;
     border: 0;
     border-radius: 8px;
-    color: var(--pac-title);
+    color: #123f38;
     font: inherit;
     font-size: 14px;
     text-align: left;
@@ -680,7 +680,7 @@ body.dark-mode.dashboard-page .pc-search input::placeholder {
 }
 
 .pc-menu-item-danger {
-    color: var(--pac-danger);
+    color: #9f392f;
 }
 
 .pc-menu-item-danger:hover,
