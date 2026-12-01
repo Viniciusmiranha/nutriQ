@@ -18,9 +18,28 @@ document.addEventListener("DOMContentLoaded", () => {
     const listaBeneficios = document.getElementById("listaBeneficios");
     const botaoCalcular = document.getElementById("btnCalcular");
     const botaoLimpar = document.getElementById("btnLimparResultado");
+    const botaoSalvarPaciente = document.getElementById("btnSalvarPaciente");
+    const botaoCarregarPaciente = document.getElementById("btnCarregarPaciente");
+    const pacienteSelecionadoResumo = document.getElementById("pacienteCalculadoraSelecionado");
+    const modalPaciente = document.getElementById("modalPacienteCalculadora");
+    const buscaPaciente = document.getElementById("buscaPacienteCalculadora");
+    const listaPacientes = document.getElementById("listaPacientesCalculadora");
+    const infoPaciente = document.getElementById("infoPacienteCalculadora");
+    const feedbackPaciente = document.getElementById("feedbackPacienteCalculadora");
+    const feedbackSalvamento = document.getElementById("feedbackSalvamentoCalculadora");
+    const tituloModalPaciente = document.getElementById("modalPacienteCalculadoraTitulo");
+    const descricaoModalPaciente = document.getElementById("modalPacienteCalculadoraDescricao");
+    const grupoAtualizarAltura = document.getElementById("grupoAtualizarAlturaCalculadora");
+    const atualizarAltura = document.getElementById("atualizarAlturaCalculadora");
+    const botaoConfirmarPaciente = document.getElementById("confirmarPacienteCalculadora");
     const abas = [...document.querySelectorAll(".calculadora-tab")];
 
     let tipoAtual = "macros";
+    let pacientesCache = [];
+    let pacienteSelecionadoId = "";
+    let modoModalPaciente = "prefill";
+    let ultimoCalculo = null;
+    let elementoFocoAnterior = null;
 
     const configuracoes = {
         macros: {
@@ -169,6 +188,10 @@ document.addEventListener("DOMContentLoaded", () => {
         estadoInicial.hidden = false;
         resultadoCards.replaceChildren();
         resultadoDetalhes.replaceChildren();
+        ultimoCalculo = null;
+        botaoSalvarPaciente.hidden = true;
+        feedbackSalvamento.hidden = true;
+        feedbackSalvamento.textContent = "";
         limparErro();
     }
 
@@ -281,18 +304,274 @@ document.addEventListener("DOMContentLoaded", () => {
         resultado.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
+    function gerarId() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+            return window.crypto.randomUUID();
+        }
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 15) | 64;
+        bytes[8] = (bytes[8] & 63) | 128;
+        const hex = Array.from(bytes, valor => valor.toString(16).padStart(2, "0")).join("");
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    }
+
+    function normalizarBusca(texto) {
+        return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+
+    function obterPacienteSelecionado() {
+        return pacientesCache.find(paciente => paciente.id === listaPacientes.value) || null;
+    }
+
+    function atualizarInfoPaciente() {
+        const paciente = obterPacienteSelecionado();
+        infoPaciente.textContent = paciente
+            ? `${paciente.nome}${paciente.email ? ` · ${paciente.email}` : ""}`
+            : "";
+        botaoConfirmarPaciente.disabled = !paciente;
+    }
+
+    function renderizarPacientes(termo) {
+        const busca = normalizarBusca(termo);
+        const filtrados = pacientesCache.filter(paciente =>
+            normalizarBusca(paciente.nome).includes(busca)
+        );
+        listaPacientes.replaceChildren();
+
+        if (!filtrados.length) {
+            const opcao = document.createElement("option");
+            opcao.value = "";
+            opcao.textContent = pacientesCache.length
+                ? "Nenhum paciente encontrado."
+                : "Nenhum paciente cadastrado.";
+            listaPacientes.appendChild(opcao);
+            infoPaciente.textContent = "";
+            botaoConfirmarPaciente.disabled = true;
+            return;
+        }
+
+        filtrados.forEach(paciente => {
+            const opcao = document.createElement("option");
+            opcao.value = paciente.id;
+            opcao.textContent = paciente.nome;
+            listaPacientes.appendChild(opcao);
+        });
+
+        const selecionado = filtrados.find(paciente => paciente.id === pacienteSelecionadoId);
+        listaPacientes.value = selecionado ? selecionado.id : filtrados[0].id;
+        atualizarInfoPaciente();
+    }
+
+    function abrirModalPaciente(modo) {
+        modoModalPaciente = modo;
+        elementoFocoAnterior = document.activeElement;
+        buscaPaciente.value = "";
+        feedbackPaciente.hidden = true;
+        feedbackPaciente.textContent = "";
+        atualizarAltura.checked = false;
+
+        if (modo === "salvar") {
+            tituloModalPaciente.textContent = "Salvar resultado no paciente";
+            descricaoModalPaciente.textContent = "Confira o paciente e confirme para adicionar este resultado ao histórico.";
+            grupoAtualizarAltura.hidden = !(ultimoCalculo && ultimoCalculo.dados.altura != null);
+            botaoConfirmarPaciente.textContent = "Confirmar e salvar resultado";
+        } else {
+            tituloModalPaciente.textContent = "Usar dados de paciente";
+            descricaoModalPaciente.textContent = "Os dados encontrados serão carregados nos campos e poderão ser editados antes do cálculo.";
+            grupoAtualizarAltura.hidden = true;
+            botaoConfirmarPaciente.textContent = "Carregar dados para a calculadora";
+        }
+
+        pacientesCache = window.NutriqApi.pacientes.listar();
+        const falha = window.NutriqApi.erro();
+        if (falha) {
+            feedbackPaciente.textContent = window.NutriqApi.mensagemErro("Não foi possível carregar os pacientes.");
+            feedbackPaciente.hidden = false;
+            pacientesCache = [];
+        }
+        renderizarPacientes(buscaPaciente.value);
+        modalPaciente.hidden = false;
+        document.body.classList.add("nq-modal-open");
+        buscaPaciente.focus();
+    }
+
+    function fecharModalPaciente() {
+        modalPaciente.hidden = true;
+        document.body.classList.remove("nq-modal-open");
+        if (elementoFocoAnterior && typeof elementoFocoAnterior.focus === "function") {
+            elementoFocoAnterior.focus();
+        }
+    }
+
+    function idadePaciente(paciente) {
+        if (!paciente.nascimento) return null;
+        const nascimento = new Date(`${paciente.nascimento}T00:00:00`);
+        if (Number.isNaN(nascimento.getTime())) return null;
+        const hoje = new Date();
+        let idade = hoje.getFullYear() - nascimento.getFullYear();
+        if (hoje.getMonth() < nascimento.getMonth() ||
+            (hoje.getMonth() === nascimento.getMonth() && hoje.getDate() < nascimento.getDate())) {
+            idade--;
+        }
+        return idade >= 0 ? idade : null;
+    }
+
+    function ultimaMedida(paciente) {
+        return (paciente.avaliacoes || []).slice().sort((a, b) =>
+            `${b.data || ""}${b.criadoEm || ""}`.localeCompare(`${a.data || ""}${a.criadoEm || ""}`)
+        )[0] || null;
+    }
+
+    function carregarDadosPaciente(paciente) {
+        const medida = ultimaMedida(paciente);
+        const peso = medida && medida.peso != null ? medida.peso : null;
+        const altura = paciente.altura || (medida && medida.altura) || null;
+
+        if (peso != null && document.getElementById("peso")) {
+            document.getElementById("peso").value = peso;
+        }
+        if (altura != null && document.getElementById("altura")) {
+            document.getElementById("altura").value = altura;
+        }
+
+        if (tipoAtual === "macros") {
+            const sexo = document.getElementById("sexo");
+            const idade = idadePaciente(paciente);
+            if (sexo && ["Masculino", "Feminino"].includes(paciente.genero)) {
+                sexo.value = paciente.genero.toLowerCase();
+            }
+            if (idade != null && document.getElementById("idade")) {
+                document.getElementById("idade").value = idade;
+            }
+            const objetivo = normalizarBusca(paciente.objetivo);
+            const campoObjetivo = document.getElementById("objetivo");
+            if (campoObjetivo) {
+                if (objetivo.includes("emagrec")) campoObjetivo.value = "emagrecer";
+                else if (objetivo.includes("manuten") || objetivo.includes("manter")) campoObjetivo.value = "manter";
+                else if (objetivo.includes("massa") || objetivo.includes("ganho")) campoObjetivo.value = "ganhar";
+            }
+        }
+
+        pacienteSelecionadoId = paciente.id;
+        pacienteSelecionadoResumo.textContent = `Paciente selecionado: ${paciente.nome}. Os campos permanecem editáveis.`;
+        pacienteSelecionadoResumo.hidden = false;
+    }
+
+    function registrarCalculo(dados, calculado) {
+        ultimoCalculo = {
+            tipo: tipoAtual,
+            dados: JSON.parse(JSON.stringify(dados)),
+            resultado: JSON.parse(JSON.stringify(calculado)),
+            calculadoEm: new Date().toISOString(),
+            chaveIdempotencia: gerarId(),
+            salvo: false
+        };
+        botaoSalvarPaciente.hidden = false;
+    }
+
+    function formatarDataHora(valor) {
+        const data = new Date(valor);
+        if (Number.isNaN(data.getTime())) return String(valor || "");
+        return data.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    }
+
+    function rotuloTipo(tipo) {
+        return tipo === "macros" ? "Macronutrientes" : tipo === "imc" ? "IMC" : "Ingestão de água";
+    }
+
+    function resumoResultado(registro) {
+        const r = registro.resultado;
+        if (registro.tipo === "macros") {
+            return `${formatar(r.calorias)} kcal · ${formatar(r.proteinas)} g proteínas · ${formatar(r.carboidratos)} g carboidratos · ${formatar(r.gorduras)} g gorduras`;
+        }
+        if (registro.tipo === "imc") {
+            return `IMC ${formatar(r.imc, 1)} kg/m² · ${r.classificacao}`;
+        }
+        return `${formatar(r.totalMl)} mL/dia (${formatar(r.litros, 2)} L)`;
+    }
+
+    function detalhesResultado(registro) {
+        const dados = registro.dadosEntrada;
+        const resultadoCalculado = registro.resultado;
+        if (registro.tipo === "macros") {
+            return [
+                `Sexo: ${dados.sexo === "masculino" ? "Masculino" : "Feminino"} · idade: ${dados.idade} anos · peso: ${formatar(dados.peso, 1)} kg · altura: ${formatar(dados.altura, 1)} cm`,
+                `Atividade: ${resultadoCalculado.atividade} · objetivo: ${resultadoCalculado.objetivo}`,
+                `TMB: ${formatar(resultadoCalculado.tmb)} kcal/dia · gasto energético: ${formatar(resultadoCalculado.gasto)} kcal/dia`,
+                `Distribuição: proteínas ${formatar(resultadoCalculado.percentuais.proteinas)}% · carboidratos ${formatar(resultadoCalculado.percentuais.carboidratos)}% · gorduras ${formatar(resultadoCalculado.percentuais.gorduras)}%`
+            ];
+        }
+        if (registro.tipo === "imc") {
+            return [
+                `Peso: ${formatar(dados.peso, 1)} kg · altura: ${formatar(dados.altura, 1)} cm`,
+                `Classificação: ${resultadoCalculado.classificacao}`
+            ];
+        }
+        const atividade = { 0: "Baixa", 350: "Moderada", 700: "Alta" }[dados.atividadeAgua];
+        const clima = { 0: "Ameno", 300: "Quente", 500: "Muito quente" }[dados.clima];
+        return [
+            `Peso: ${formatar(dados.peso, 1)} kg · atividade: ${atividade} · clima: ${clima}`,
+            `Estimativa-base: ${formatar(resultadoCalculado.baseMl)} mL/dia · ajustes: ${formatar(resultadoCalculado.ajusteMl)} mL/dia`
+        ];
+    }
+
+    function salvarResultado() {
+        const paciente = obterPacienteSelecionado();
+        if (!paciente) return;
+
+        if (modoModalPaciente === "prefill") {
+            carregarDadosPaciente(paciente);
+            fecharModalPaciente();
+            return;
+        }
+
+        if (!ultimoCalculo || ultimoCalculo.salvo) {
+            feedbackPaciente.textContent = "Faça um novo cálculo antes de salvar o resultado.";
+            feedbackPaciente.hidden = false;
+            return;
+        }
+
+        botaoConfirmarPaciente.disabled = true;
+        botaoConfirmarPaciente.textContent = "Salvando...";
+        const salvo = window.NutriqApi.pacientes.salvarResultadoCalculadora(paciente.id, {
+            tipo: ultimoCalculo.tipo,
+            dados: ultimoCalculo.dados,
+            calculadoEm: ultimoCalculo.calculadoEm,
+            chaveIdempotencia: ultimoCalculo.chaveIdempotencia,
+            atualizarAltura: atualizarAltura.checked
+        });
+
+        if (!salvo) {
+            feedbackPaciente.textContent = window.NutriqApi.mensagemErro("Não foi possível salvar o resultado.");
+            feedbackPaciente.hidden = false;
+            botaoConfirmarPaciente.disabled = false;
+            botaoConfirmarPaciente.textContent = "Confirmar e salvar resultado";
+            return;
+        }
+
+        ultimoCalculo.salvo = true;
+        botaoSalvarPaciente.hidden = true;
+        feedbackSalvamento.textContent = salvo.alturaAtualizada
+            ? `Resultado salvo para ${paciente.nome}; a altura do cadastro foi atualizada conforme solicitado.`
+            : `Resultado salvo para ${paciente.nome}.`;
+        feedbackSalvamento.hidden = false;
+        fecharModalPaciente();
+    }
+
     function calcularMacros() {
         const ids = ["sexo", "idade", "peso", "altura", "atividade", "objetivo"];
         if (!validarDados(ids)) return;
 
-        const r = calcularNoServidor("macros", {
+        const dados = {
             sexo: document.getElementById("sexo").value,
             idade: numero("idade"),
             peso: numero("peso"),
             altura: numero("altura"),
             atividade: document.getElementById("atividade").value,
             objetivo: document.getElementById("objetivo").value
-        });
+        };
+        const r = calcularNoServidor("macros", dados);
         if (!r) return;
 
         criarCard("Meta calórica diária", formatar(r.calorias), "kcal");
@@ -305,12 +584,14 @@ document.addEventListener("DOMContentLoaded", () => {
         adicionarDetalhe(`Objetivo selecionado: ${r.objetivo}.`);
 
         exibirResultado("Estimativas calculadas com base nos dados informados.");
+        registrarCalculo(dados, r);
     }
 
     function calcularIMC() {
         if (!validarDados(["peso", "altura"])) return;
 
-        const r = calcularNoServidor("imc", { peso: numero("peso"), altura: numero("altura") });
+        const dados = { peso: numero("peso"), altura: numero("altura") };
+        const r = calcularNoServidor("imc", dados);
         if (!r) return;
 
         criarCard("Índice de Massa Corporal", formatar(r.imc, 1), "kg/m²");
@@ -322,16 +603,18 @@ document.addEventListener("DOMContentLoaded", () => {
         adicionarDetalhe("O IMC é um indicador de triagem e não avalia, sozinho, a composição corporal ou o estado de saúde.");
 
         exibirResultado("Resultado estimado para adultos.");
+        registrarCalculo(dados, r);
     }
 
     function calcularAgua() {
         if (!validarDados(["peso", "atividadeAgua", "clima"])) return;
 
-        const r = calcularNoServidor("agua", {
+        const dados = {
             peso: numero("peso"),
             atividadeAgua: numero("atividadeAgua"),
             clima: numero("clima")
-        });
+        };
+        const r = calcularNoServidor("agua", dados);
         if (!r) return;
 
         criarCard("Estimativa diária", formatar(r.litros, 2), "L");
@@ -344,6 +627,7 @@ document.addEventListener("DOMContentLoaded", () => {
         adicionarDetalhe("As necessidades variam conforme saúde, alimentação, suor, medicamentos e outras condições. Este cálculo não substitui orientação individual.");
 
         exibirResultado("Estimativa geral, não uma prescrição individual de hidratação.");
+        registrarCalculo(dados, r);
     }
 
     abas.forEach((aba, indice) => {
@@ -370,6 +654,9 @@ document.addEventListener("DOMContentLoaded", () => {
         limparErro();
         resultadoCards.replaceChildren();
         resultadoDetalhes.replaceChildren();
+        ultimoCalculo = null;
+        botaoSalvarPaciente.hidden = true;
+        feedbackSalvamento.hidden = true;
 
         if (tipoAtual === "macros") calcularMacros();
         if (tipoAtual === "imc") calcularIMC();
@@ -377,6 +664,19 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     botaoLimpar.addEventListener("click", limparResultado);
+    botaoCarregarPaciente.addEventListener("click", () => abrirModalPaciente("prefill"));
+    botaoSalvarPaciente.addEventListener("click", () => abrirModalPaciente("salvar"));
+    buscaPaciente.addEventListener("input", () => renderizarPacientes(buscaPaciente.value));
+    listaPacientes.addEventListener("change", atualizarInfoPaciente);
+    botaoConfirmarPaciente.addEventListener("click", salvarResultado);
+    document.getElementById("fecharModalPacienteCalculadora").addEventListener("click", fecharModalPaciente);
+    document.getElementById("cancelarPacienteCalculadora").addEventListener("click", fecharModalPaciente);
+    modalPaciente.addEventListener("click", evento => {
+        if (evento.target === modalPaciente) fecharModalPaciente();
+    });
+    document.addEventListener("keydown", evento => {
+        if (evento.key === "Escape" && !modalPaciente.hidden) fecharModalPaciente();
+    });
 
     trocarCalculadora("macros");
 });

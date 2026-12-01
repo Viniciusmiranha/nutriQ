@@ -321,6 +321,11 @@
 
                             </div>
 
+                            <button type="button" class="calculadora-carregar-paciente" id="btnCarregarPaciente">
+                                Usar dados de um paciente cadastrado
+                            </button>
+                            <p id="pacienteCalculadoraSelecionado" class="calculadora-paciente-selecionado" aria-live="polite" hidden></p>
+
                             <p class="calculadora-erro" id="erroCalculadora" role="alert" aria-live="polite" hidden></p>
 
                             <button type="submit" class="calculadora-submit" id="btnCalcular">
@@ -354,6 +359,10 @@
 
                             <div class="resultado-detalhes" id="resultadoDetalhes"></div>
 
+                            <button type="button" class="calculadora-save" id="btnSalvarPaciente" hidden>
+                                Salvar resultado no paciente
+                            </button>
+
                             <button type="button" class="calculadora-reset" id="btnLimparResultado">
                                 Limpar resultados
                             </button>
@@ -374,6 +383,44 @@
     </div>
 
     <div id="dashboardFeedback" role="status" aria-live="polite"></div>
+
+    <div class="nq-overlay" id="modalPacienteCalculadora" hidden>
+        <section class="nq-modal calculadora-paciente-modal" role="dialog" aria-modal="true" aria-labelledby="modalPacienteCalculadoraTitulo">
+            <header class="nq-modal-header">
+                <div>
+                    <h2 id="modalPacienteCalculadoraTitulo">Selecionar paciente</h2>
+                    <p id="modalPacienteCalculadoraDescricao">Pesquise e selecione um paciente cadastrado.</p>
+                </div>
+                <button type="button" class="nq-close" id="fecharModalPacienteCalculadora" aria-label="Fechar">&times;</button>
+            </header>
+
+            <div class="calculadora-paciente-conteudo">
+                <div class="calculadora-field">
+                    <label for="buscaPacienteCalculadora">Pesquisar pelo nome</label>
+                    <input type="search" id="buscaPacienteCalculadora" autocomplete="off" placeholder="Digite o nome do paciente">
+                </div>
+                <div class="calculadora-field">
+                    <label for="listaPacientesCalculadora">Paciente</label>
+                    <select id="listaPacientesCalculadora" size="5" aria-describedby="infoPacienteCalculadora">
+                        <option value="">Carregando pacientes...</option>
+                    </select>
+                </div>
+                <p id="infoPacienteCalculadora" class="calculadora-paciente-info" aria-live="polite"></p>
+                <label class="calculadora-atualizar-altura" id="grupoAtualizarAlturaCalculadora" hidden>
+                    <input type="checkbox" id="atualizarAlturaCalculadora">
+                    <span>Atualizar também a altura no cadastro do paciente (opcional).</span>
+                </label>
+                <p id="feedbackPacienteCalculadora" class="calculadora-paciente-feedback" role="alert" aria-live="polite" hidden></p>
+            </div>
+
+            <footer class="calculadora-paciente-acoes">
+                <button type="button" class="pac-btn nq-btn-ghost" id="cancelarPacienteCalculadora">Cancelar</button>
+                <button type="button" class="pac-btn pac-btn-primary" id="confirmarPacienteCalculadora" disabled>Continuar</button>
+            </footer>
+        </section>
+    </div>
+
+    <p id="feedbackSalvamentoCalculadora" class="calculadora-save-feedback" role="status" aria-live="polite" hidden></p>
 
     <div class="plans-modal-overlay" id="modalPlanos" aria-hidden="true">
         <section class="plans-modal" role="dialog" aria-modal="true" aria-labelledby="planosTitulo">

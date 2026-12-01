@@ -3,6 +3,7 @@
 const express = require("express");
 const pacientes = require("../servicos/pacientes");
 const avaliacoes = require("../servicos/avaliacoes");
+const resultadosCalculadoras = require("../servicos/resultados-calculadoras");
 const relatorios = require("../servicos/relatorios");
 const { assincrono } = require("../utils/erros");
 
@@ -34,6 +35,14 @@ rotas.get("/:id/vinculos", assincrono(async (req, res) => {
 
 rotas.get("/:id/avaliacoes", assincrono(async (req, res) => {
     res.json(await avaliacoes.listar(req.usuario.id, req.params.id));
+}));
+
+rotas.get("/:id/resultados-calculadoras", assincrono(async (req, res) => {
+    res.json(await resultadosCalculadoras.listar(req.usuario.id, req.params.id));
+}));
+
+rotas.post("/:id/resultados-calculadoras", assincrono(async (req, res) => {
+    res.status(201).json(await resultadosCalculadoras.criar(req.usuario.id, req.params.id, req.body));
 }));
 
 rotas.post("/:id/avaliacoes", assincrono(async (req, res) => {

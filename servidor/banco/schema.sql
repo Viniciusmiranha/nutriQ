@@ -68,6 +68,23 @@ CREATE TABLE IF NOT EXISTS pacientes (
     CONSTRAINT fk_pacientes_nutricionista FOREIGN KEY (nutricionista_id) REFERENCES nutricionistas(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS resultados_calculadoras (
+    id                  CHAR(36)     NOT NULL PRIMARY KEY,
+    nutricionista_id    CHAR(36)     NOT NULL,
+    paciente_id         CHAR(36)     NOT NULL,
+    tipo                VARCHAR(20)  NOT NULL,
+    calculado_em        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    dados_entrada       JSON         NOT NULL,
+    resultado           JSON         NOT NULL,
+    chave_idempotencia  CHAR(36)     NOT NULL,
+    UNIQUE KEY uq_resultados_calculadoras_idempotencia (nutricionista_id, chave_idempotencia),
+    KEY idx_resultados_calculadoras_paciente (nutricionista_id, paciente_id, calculado_em),
+    CONSTRAINT fk_resultados_calculadoras_nutricionista
+        FOREIGN KEY (nutricionista_id) REFERENCES nutricionistas(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resultados_calculadoras_paciente
+        FOREIGN KEY (paciente_id) REFERENCES pacientes(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS avaliacoes (
     id                CHAR(36)     NOT NULL PRIMARY KEY,
     nutricionista_id  CHAR(36)     NOT NULL,

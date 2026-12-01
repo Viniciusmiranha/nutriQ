@@ -11,6 +11,7 @@ Resumo das entregas:
 | Cadastro e autenticação | Cadastro de nutricionistas, login, logout, "manter conectado", troca de senha e recuperação de senha por e-mail |
 | Pacientes | Cadastrar, listar, pesquisar, editar e excluir, sempre ligados ao nutricionista responsável |
 | Avaliações físicas | Registrar, consultar histórico, editar e excluir; cálculo de IMC no servidor |
+| Resultados das calculadoras | Salvar e consultar resultados de macronutrientes, IMC e água por paciente |
 | Planos alimentares | Criar, consultar, editar, concluir/reabrir, excluir e enviar por e-mail |
 | Consultas e agenda | Agendar, editar, concluir, cancelar, listar futuras e anteriores, bloqueio de conflito de horário |
 | Perfil | Dados profissionais, foto, preferências (modo escuro, e-mails, lembretes) |
@@ -31,7 +32,7 @@ O back-end é uma API REST feita com **Node.js** e **Express**, ligada a um banc
 
 1. lê as configurações do arquivo `.env`;
 2. conecta ao MySQL (se não houver um servidor configurado em `MYSQL_HOST`, o próprio NUTRIQ inicia o MySQL instalado no computador usando a pasta `servidor/dados/mysql`);
-3. cria as tabelas que ainda não existem, a partir de `servidor/banco/schema.sql`;
+3. conecta ao banco configurado; `servidor/banco/schema.sql` documenta o esquema, mas o servidor atual não executa esse arquivo automaticamente;
 4. publica a API em `/api` e os arquivos do site (HTML, CSS, JS e imagens);
 5. inicia a rotina de lembretes de consulta, que roda a cada 10 minutos.
 
@@ -163,6 +164,7 @@ Principais rotas:
 | GET/POST | `/api/pacientes` | Listar (com busca) e cadastrar pacientes |
 | GET/PUT/DELETE | `/api/pacientes/:id` | Consultar, editar e excluir paciente |
 | GET/POST | `/api/pacientes/:id/avaliacoes` | Histórico e nova avaliação |
+| GET/POST | `/api/pacientes/:id/resultados-calculadoras` | Histórico e novo resultado das calculadoras |
 | PUT/DELETE | `/api/avaliacoes/:id` | Editar e excluir avaliação |
 | GET/POST | `/api/planos` | Listar e criar planos |
 | GET/PUT/DELETE | `/api/planos/:id` | Consultar, editar e excluir plano |
@@ -224,7 +226,8 @@ servidor/
 ├── config.js             leitura do .env (porta, banco, SMTP, lembretes)
 ├── banco/
 │   ├── conexao.js        conexão com o MySQL, transações e MySQL local
-│   └── schema.sql        criação das tabelas, índices e restrições
+│   ├── schema.sql        definição das tabelas, índices e restrições
+│   └── migracoes/        scripts incrementais para bancos existentes
 ├── middlewares/
 │   ├── autenticacao.js   leitura do cookie, validação da sessão e proteção das rotas
 │   └── seguranca.js      cabeçalhos de segurança, verificação de origem e limite de tentativas
@@ -233,7 +236,7 @@ servidor/
 ├── servicos/             regras de negócio e acesso ao banco
 │   ├── contas.js         cadastro, login, sessões, senha e perfil
 │   ├── senhas.js         hash e conferência de senhas e tokens
-│   ├── pacientes.js  avaliacoes.js  planos.js  consultas.js
+│   ├── pacientes.js  avaliacoes.js  resultados-calculadoras.js  planos.js  consultas.js
 │   ├── dashboard.js      indicadores e taxa de adesão
 │   ├── relatorios.js     dados do relatório e modelos de e-mail
 │   ├── calculos.js       fórmulas nutricionais
@@ -257,6 +260,7 @@ No front-end, `js/api.js` concentra a comunicação com o servidor, e `js/nutriq
 | `recuperacoes_senha` | Pedidos de redefinição de senha |
 | `pacientes` | Dados pessoais, contato, altura, status e objetivo |
 | `avaliacoes` | Peso, altura, data e observações |
+| `resultados_calculadoras` | Entradas e resultados estruturados das calculadoras, por paciente e data/hora |
 | `planos_alimentares` | Período, calorias, macronutrientes e status |
 | `consultas` | Data, horário, tipo, status, nota e controle de lembrete |
 | `notificacoes_lidas` | Notificações já vistas |
@@ -283,13 +287,15 @@ Os envios automáticos respeitam as preferências do perfil ("Notificações por
 
 ## 4. Como executar
 
-1. Ter o Node.js (versão 21 ou superior) e o MySQL Server instalados.
+1. Ter o Node.js (versão 21 ou superior) e o banco MySQL/TiDB configurado.
 2. Dar dois cliques em `iniciar.bat`.
-3. Na primeira vez, o arquivo instala as dependências e prepara o banco (leva cerca de um minuto).
+3. Na primeira vez, o arquivo instala as dependências; ele inicia o modo de demonstração local.
 4. O navegador abre em `http://localhost:3000`.
 5. Para encerrar, fechar a janela do servidor ou pressionar `Ctrl+C`.
 
-Para usar o MySQL da equipe (ou o do XAMPP) em vez do banco local, basta preencher `MYSQL_HOST`, `MYSQL_PORTA`, `MYSQL_USUARIO` e `MYSQL_SENHA` no arquivo `.env`; o banco `nutriq` e as tabelas são criados automaticamente na primeira execução.
+O NUTRIQ não aplica `schema.sql` nem migrações automaticamente no startup. Em bancos existentes, faça um backup e aplique manualmente a migração aprovada usando o cliente administrativo habitual. Para os resultados das calculadoras, `servidor/banco/migracoes/20261201_resultados_calculadoras.sql` cria somente a tabela nova e não modifica a estrutura nem os registros existentes de `avaliacoes`. Confirme a criação da tabela e das chaves estrangeiras no provedor antes de habilitar o fluxo em produção. Para reverter, exporte primeiro os novos resultados e restaure o backup anterior; não há rollback destrutivo automático.
+
+Para usar o banco remoto, configure `MYSQL_HOST`, `MYSQL_PORTA`, `MYSQL_USUARIO` e `MYSQL_SENHA` no ambiente do servidor. A versão atual do banco e o estado das constraints devem ser confirmados no provedor; o endpoint `/api/status` não expõe esses metadados.
 
 Dados que estavam salvos no navegador pela versão anterior são enviados para o banco automaticamente no primeiro login, desde que a conta ainda não tenha pacientes.
 
@@ -306,6 +312,8 @@ Dados que estavam salvos no navegador pela versão anterior são enviados para o
 - Consultas: conflito de 30 minutos, horário passado, conclusão e cancelamento; relatório enviado ao concluir.
 - Lembrete automático gerado para consulta nas próximas 24 horas.
 - Dashboard, notificações (lidas e não lidas), relatórios e calculadoras com os resultados vindos do servidor.
+- Resultados de calculadoras: validação, vínculo por paciente, chave de idempotência e histórico independente. A altura cadastral só é atualizada mediante opção explícita; o fluxo não grava peso nem altera `avaliacoes` (testes automatizados com banco simulado).
+- Modo demo: persistência dos resultados entre recargas, associação por paciente e preservação de avaliações anteriores (teste automatizado com armazenamento em memória).
 - Perfil, troca de senha e modo escuro salvos na conta.
 - Um segundo nutricionista não consegue ver, editar, excluir nem criar planos para pacientes do primeiro.
 - Busca com texto de SQL Injection (`' OR 1=1 --`) retorna lista vazia, sem erro.

@@ -451,6 +451,90 @@ body.nq-modal-open {
     font-size: 13px;
 }
 
+.nq-historico-calculadoras {
+    margin: 24px 0;
+}
+
+.nq-historico-calculadoras h3 {
+    margin: 0 0 12px;
+}
+
+.nq-historico-avaliacoes {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nq-historico-item {
+    padding: 14px;
+    border: 1px solid var(--pac-border);
+    border-radius: 10px;
+    background: var(--pac-surface);
+}
+
+.nq-historico-cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 5px 16px;
+}
+
+.nq-historico-cabecalho strong {
+    color: var(--pac-title);
+    font-size: 14px;
+}
+
+.nq-historico-cabecalho time {
+    color: var(--pac-muted);
+    font-size: 12px;
+}
+
+.nq-historico-resumo {
+    margin: 8px 0 0;
+    color: var(--pac-title);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.nq-historico-detalhe {
+    margin-top: 9px;
+    color: var(--pac-muted);
+    font-size: 12px;
+}
+
+.nq-historico-detalhe summary {
+    width: fit-content;
+    color: var(--pac-green);
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.nq-avaliacao-detalhes {
+    display: grid;
+    gap: 8px;
+    margin: 10px 0 0;
+}
+
+.nq-avaliacao-detalhes div {
+    display: grid;
+    grid-template-columns: minmax(115px, 0.6fr) minmax(0, 1fr);
+    gap: 8px;
+}
+
+.nq-avaliacao-detalhes dt {
+    font-weight: 600;
+}
+
+.nq-avaliacao-detalhes dd {
+    margin: 0;
+}
+
+.nq-historico-erro {
+    color: #b42318;
+}
+
 .nq-avaliacao-form {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr)) auto;

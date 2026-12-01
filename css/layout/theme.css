@@ -264,6 +264,25 @@ body.dark-mode.dashboard-page .nq-ficha-resumo strong {
     color: var(--dashboard-text);
 }
 
+body.dark-mode.dashboard-page .nq-historico-item {
+    background: var(--dashboard-surface);
+    border-color: var(--dashboard-border);
+}
+
+body.dark-mode.dashboard-page .nq-historico-cabecalho strong,
+body.dark-mode.dashboard-page .nq-historico-resumo,
+body.dark-mode.dashboard-page .nq-avaliacao-detalhes {
+    color: var(--dashboard-text);
+}
+
+body.dark-mode.dashboard-page .nq-historico-cabecalho time {
+    color: var(--dashboard-muted);
+}
+
+body.dark-mode.dashboard-page .nq-historico-detalhe summary {
+    color: #8fd7c3;
+}
+
 body.dark-mode.dashboard-page .dashboard-search-results,
 body.dark-mode.dashboard-page .pc-menu {
     background: var(--dashboard-surface);
@@ -315,6 +334,31 @@ body.dark-mode.dashboard-page .calculadora-resultados h3 {
 
 body.dark-mode.dashboard-page .calculadora-result-divider {
     background: var(--dashboard-border);
+}
+
+body.dark-mode.dashboard-page .calculadora-paciente-conteudo input,
+body.dark-mode.dashboard-page .calculadora-paciente-conteudo select {
+    background-color: #10211e;
+    border-color: var(--dashboard-border);
+    color: var(--dashboard-text);
+}
+
+body.dark-mode.dashboard-page .calculadora-paciente-info,
+body.dark-mode.dashboard-page .calculadora-paciente-selecionado {
+    color: var(--dashboard-muted);
+}
+
+body.dark-mode.dashboard-page .calculadora-carregar-paciente,
+body.dark-mode.dashboard-page .calculadora-atualizar-altura {
+    background: #1c3931;
+    border-color: var(--dashboard-border);
+    color: var(--dashboard-text);
+}
+
+body.dark-mode.dashboard-page .calculadora-save-feedback {
+    background: #1c3931;
+    border-color: var(--dashboard-border);
+    color: #b8d2c7;
 }
 
 body.dark-mode.dashboard-page .pac-table tbody tr:hover {

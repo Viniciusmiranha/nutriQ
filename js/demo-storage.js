@@ -809,6 +809,96 @@
             }, null);
         }
 
+        function salvarResultadoCalculadora(pacienteId, dados) {
+            var registro = executar(function () {
+                return alterarConta(function (usuario) {
+                    var paciente = exigirPaciente(usuario, pacienteId);
+                    var entradaDados = dados && dados.dados;
+                    var tipo = String(dados && dados.tipo || "");
+                    var chave = String(dados && dados.chaveIdempotencia || "");
+                    var instanteCalculo = dados && dados.calculadoEm ? new Date(dados.calculadoEm) : new Date();
+                    if (!Number.isFinite(instanteCalculo.getTime())) {
+                        throw erro("Informe uma data e horário válidos para o cálculo.", "calculadoEm");
+                    }
+                    if (instanteCalculo.getTime() > Date.now() + 5 * 60 * 1000) {
+                        throw erro("O horário do cálculo não pode estar no futuro.", "calculadoEm");
+                    }
+                    var calculadoEm = instanteCalculo.toISOString();
+                    if (dados && dados.atualizarMedidas === true) {
+                        throw erro("O salvamento não registra peso no histórico de avaliações.", "atualizarMedidas");
+                    }
+                    if (dados && dados.atualizarAltura !== undefined && typeof dados.atualizarAltura !== "boolean") {
+                        throw erro("A opção de atualizar a altura deve ser verdadeira ou falsa.", "atualizarAltura");
+                    }
+                    var atualizarAltura = dados && dados.atualizarAltura === true;
+                    var existente = usuario.pacientes.reduce(function (encontrado, item) {
+                        return encontrado || (item.resultadosCalculadoras || []).find(function (resultado) {
+                            return resultado.chaveIdempotencia === chave;
+                        }) || null;
+                    }, null);
+
+                    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(chave)) {
+                        throw erro("Identificador do envio inválido.", "chaveIdempotencia");
+                    }
+                    if (existente) {
+                        if (existente.pacienteId !== paciente.id || existente.tipo !== tipo) {
+                            throw erro("Este cálculo já foi salvo para outro paciente.", null, "CONFLITO", 409);
+                        }
+                        return Object.assign({}, existente, { alturaAtualizada: false });
+                    }
+
+                    var entrada;
+                    if (tipo === "macros") {
+                        entrada = {
+                            sexo: String(entradaDados && entradaDados.sexo || ""),
+                            idade: Number(entradaDados && entradaDados.idade),
+                            peso: Number(entradaDados && entradaDados.peso),
+                            altura: Number(entradaDados && entradaDados.altura),
+                            atividade: String(entradaDados && entradaDados.atividade || ""),
+                            objetivo: String(entradaDados && entradaDados.objetivo || "")
+                        };
+                    } else if (tipo === "imc") {
+                        entrada = {
+                            peso: Number(entradaDados && entradaDados.peso),
+                            altura: Number(entradaDados && entradaDados.altura)
+                        };
+                    } else if (tipo === "agua") {
+                        entrada = {
+                            peso: Number(entradaDados && entradaDados.peso),
+                            atividadeAgua: Number(entradaDados && entradaDados.atividadeAgua),
+                            clima: Number(entradaDados && entradaDados.clima)
+                        };
+                    } else {
+                        throw erro("Selecione uma calculadora válida.", "tipo");
+                    }
+
+                    var calculo = calcular(tipo, entrada);
+
+                    if (atualizarAltura && (!Number.isFinite(entrada.altura) || entrada.altura < 50 || entrada.altura > 250)) {
+                        throw erro("Para atualizar o cadastro, a altura deve estar entre 50 e 250 cm.", "altura");
+                    }
+
+                    var novoResultado = {
+                        id: novaId(),
+                        pacienteId: paciente.id,
+                        tipo: tipo,
+                        calculadoEm: calculadoEm,
+                        dadosEntrada: entrada,
+                        resultado: calculo,
+                        chaveIdempotencia: chave
+                    };
+                    paciente.resultadosCalculadoras = paciente.resultadosCalculadoras || [];
+                    paciente.resultadosCalculadoras.push(novoResultado);
+
+                    if (atualizarAltura) paciente.altura = entrada.altura;
+
+                    return Object.assign({}, novoResultado, { alturaAtualizada: atualizarAltura });
+                });
+            }, null);
+            if (registro) avisarDados();
+            return registro;
+        }
+
         function adicionarConsulta(dados) {
             return executar(function () {
                 var resultado = alterarConta(function (usuario) {
@@ -1002,6 +1092,15 @@
                     }, null);
                 },
                 adicionarAvaliacao: adicionarAvaliacao,
+                resultadosCalculadoras: function (pacienteId) {
+                    return executar(function () {
+                        var paciente = exigirPaciente(lerConta().usuario, pacienteId);
+                        return (paciente.resultadosCalculadoras || []).slice().sort(function (a, b) {
+                            return String(b.calculadoEm).localeCompare(String(a.calculadoEm));
+                        });
+                    }, null);
+                },
+                salvarResultadoCalculadora: salvarResultadoCalculadora,
                 removerAvaliacao: function (pacienteId, avaliacaoId) {
                     var removida = executar(function () {
                         return alterarConta(function (usuario) {

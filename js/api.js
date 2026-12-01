@@ -199,6 +199,8 @@
             excluir: function (pacienteId) { return alterar("DELETE", "/pacientes/" + id(pacienteId)); },
             vinculos: function (pacienteId) { return requisitar("GET", "/pacientes/" + id(pacienteId) + "/vinculos") || { planos: 0, consultas: 0 }; },
             adicionarAvaliacao: function (pacienteId, dados) { return alterar("POST", "/pacientes/" + id(pacienteId) + "/avaliacoes", dados); },
+            resultadosCalculadoras: function (pacienteId) { return requisitar("GET", "/pacientes/" + id(pacienteId) + "/resultados-calculadoras"); },
+            salvarResultadoCalculadora: function (pacienteId, dados) { return alterar("POST", "/pacientes/" + id(pacienteId) + "/resultados-calculadoras", dados); },
             removerAvaliacao: function (pacienteId, avaliacaoId) {
                 return alterar("DELETE", "/pacientes/" + id(pacienteId) + "/avaliacoes/" + id(avaliacaoId)) !== null;
             }

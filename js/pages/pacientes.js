@@ -464,6 +464,89 @@ function excluirPaciente(id) {
         D.toast("Paciente excluído.");
     }
 
+function formatarDataHoraAvaliacao(valor) {
+        var texto = String(valor || "").replace(/(\.\d{3})\d+$/, "$1");
+        var data = new Date(texto);
+        if (Number.isNaN(data.getTime())) return esc(valor || "—");
+        return esc(data.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }));
+    }
+
+    function resultadoPrincipal(registro) {
+        var r = registro.resultado || {};
+        if (registro.tipo === "macros") {
+            return numero(r.calorias) + " kcal · " + numero(r.proteinas) + " g proteínas · " +
+                numero(r.carboidratos) + " g carboidratos · " + numero(r.gorduras) + " g gorduras";
+        }
+        if (registro.tipo === "imc") {
+            return "IMC " + numero(r.imc, 1) + " kg/m² · " + esc(r.classificacao || "—");
+        }
+        if (registro.tipo === "agua") {
+            return numero(r.totalMl) + " mL/dia (" + numero(r.litros, 2) + " L)";
+        }
+        return "Resultado indisponível";
+    }
+
+    function detalhesResultado(registro) {
+        var entrada = registro.dadosEntrada || {};
+        var r = registro.resultado || {};
+        var itens;
+        if (registro.tipo === "macros") {
+            itens = [
+                ["Sexo, idade e medidas", (entrada.sexo === "masculino" ? "Masculino" : "Feminino") + " · " +
+                    entrada.idade + " anos · " + numero(entrada.peso, 1) + " kg · " + numero(entrada.altura, 1) + " cm"],
+                ["Atividade e objetivo", (r.atividade || entrada.atividade) + " · " + (r.objetivo || entrada.objetivo)],
+                ["TMB e gasto energético", numero(r.tmb) + " e " + numero(r.gasto) + " kcal/dia"],
+                ["Percentuais", "Proteínas " + numero(r.percentuais && r.percentuais.proteinas) + "% · Carboidratos " +
+                    numero(r.percentuais && r.percentuais.carboidratos) + "% · Gorduras " + numero(r.percentuais && r.percentuais.gorduras) + "%"]
+            ];
+        } else if (registro.tipo === "imc") {
+            itens = [
+                ["Peso", numero(entrada.peso, 1) + " kg"],
+                ["Altura", numero(entrada.altura, 1) + " cm"],
+                ["Classificação", r.classificacao || "—"]
+            ];
+        } else {
+            var atividades = { 0: "Baixa", 350: "Moderada", 700: "Alta" };
+            var climas = { 0: "Ameno", 300: "Quente", 500: "Muito quente" };
+            itens = [
+                ["Peso", numero(entrada.peso, 1) + " kg"],
+                ["Atividade", atividades[entrada.atividadeAgua] || "—"],
+                ["Clima", climas[entrada.clima] || "—"],
+                ["Estimativa-base e ajustes", numero(r.baseMl) + " mL/dia · " + numero(r.ajusteMl) + " mL/dia"]
+            ];
+        }
+        return "<dl class=\"nq-avaliacao-detalhes\">" + itens.map(function (item) {
+            return "<div><dt>" + esc(item[0]) + "</dt><dd>" + esc(item[1]) + "</dd></div>";
+        }).join("") + "</dl>";
+    }
+
+    function renderHistoricoCalculadoras(pacienteId) {
+        var registros = window.NutriqApi.pacientes.resultadosCalculadoras(pacienteId);
+        if (registros === null) {
+            return "<p class=\"nq-ficha-vazio nq-historico-erro\">" +
+                esc(window.NutriqApi.mensagemErro("Não foi possível carregar o histórico de avaliações.")) + "</p>";
+        }
+        registros.sort(function (a, b) {
+            return String(b.calculadoEm).localeCompare(String(a.calculadoEm));
+        });
+        if (!registros.length) {
+            return '<p class="nq-ficha-vazio">Nenhum resultado de calculadora salvo para este paciente.</p>';
+        }
+        return '<ol class="nq-historico-avaliacoes">' + registros.map(function (registro) {
+            var tipo = registro.tipo === "macros" ? "Macronutrientes" :
+                registro.tipo === "imc" ? "IMC" :
+                    registro.tipo === "agua" ? "Ingestão de água" : "Avaliação";
+            return '<li class="nq-historico-item">' +
+                '<div class="nq-historico-cabecalho"><strong>' + tipo + '</strong><time datetime="' +
+                    esc(registro.calculadoEm) + '">' + formatarDataHoraAvaliacao(registro.calculadoEm) + "</time></div>" +
+                '<p class="nq-historico-resumo">' + resultadoPrincipal(registro) + "</p>" +
+                '<details class="nq-historico-detalhe"><summary>Visualizar detalhes</summary>' +
+                    detalhesResultado(registro) +
+                "</details>" +
+            "</li>";
+        }).join("") + "</ol>";
+    }
+
 function renderFicha(id, focoPeso) {
         var p = D.pacientes.obter(id);
         if (!p) {
@@ -537,6 +620,10 @@ function renderFicha(id, focoPeso) {
             (avaliacoes.length
                 ? '<table class="nq-ficha-tabela"><thead><tr><th>Data</th><th>Peso</th><th>Altura</th><th>IMC</th><th></th></tr></thead><tbody>' + linhas + "</tbody></table>"
                 : '<p class="nq-ficha-vazio">Nenhuma avaliação registrada. Adicione a primeira abaixo para alimentar os gráficos dos relatórios.</p>') +
+
+            '<section class="nq-historico-calculadoras"><h3>Histórico de avaliações</h3>' +
+                renderHistoricoCalculadoras(id) +
+            "</section>" +
 
             '<form class="nq-avaliacao-form" id="formAvaliacao" novalidate>' +
                 '<div class="nq-field"><label for="avData">Data</label><input type="date" id="avData" value="' + U.hojeISO() + '" max="' + U.hojeISO() + '"></div>' +
